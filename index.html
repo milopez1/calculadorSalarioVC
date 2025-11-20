@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Cálculo de Salario</title>
+    <style>
+        :root{--bg:#f4f7fb;--card:#ffffff;--accent:#0078d4;--muted:#6b7280}
+        html,body{height:100%;margin:0;font-family:Segoe UI,Roboto,system-ui,-apple-system}
+        body{background:linear-gradient(180deg,var(--bg) 0%, #e9eef6 100%);display:flex;align-items:center;justify-content:center;padding:2rem}
+        .card{background:var(--card);padding:1.5rem;border-radius:10px;box-shadow:0 6px 20px rgba(30,41,59,0.08);width:100%;max-width:720px}
+        h1{margin:0 0 .5rem;font-size:1.4rem;color:#0f1724}
+        p.lead{margin:0 0 1rem;color:var(--muted)}
+        .form-row{display:flex;gap:0.75rem;margin-bottom:.75rem}
+        .form-row .field{flex:1}
+        label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:.35rem}
+        input[type="number"], input[type="text"]{width:100%;padding:.6rem .7rem;border:1px solid #e6edf6;border-radius:6px;font-size:1rem}
+        .actions{display:flex;gap:.5rem;align-items:center;margin-top:.75rem}
+        button{background:var(--accent);color:#fff;padding:.6rem .9rem;border-radius:8px;border:0;cursor:pointer;font-weight:600}
+        button.secondary{background:#eef2f7;color:#0f1724}
+        .result{margin-top:1rem;padding:.75rem;border-radius:8px;background:#f8fafc;border:1px solid #eef2f6}
+        .meta{font-size:.9rem;color:var(--muted)}
+        @media (max-width:420px){.form-row{flex-direction:column}}
+    </style>
+</head>
+<body>
+    <main class="card" role="main" aria-labelledby="title">
+        <h1 id="title">Calculadora de Salario</h1>
+        <p class="lead">Introduce las horas trabajadas y la tarifa por hora. Puedes añadir bonificaciones o descuentos opcionales.</p>
+
+        <form id="salaryForm">
+            <div class="form-row">
+                <div class="field">
+                    <label for="name">Nombre (opcional)</label>
+                    <input id="name" type="text" placeholder="Juan Pérez" />
+                </div>
+                <div class="field">
+                    <label for="hours">Horas trabajadas</label>
+                    <input id="hours" type="number" step="0.01" min="0" value="40" required />
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="field">
+                    <label for="rate">Tarifa por hora (USD)</label>
+                    <input id="rate" type="number" step="0.01" min="0" value="10.00" required />
+                </div>
+                <div class="field">
+                    <label for="bonus">Bonificación (USD)</label>
+                    <input id="bonus" type="number" step="0.01" min="0" value="0" />
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="field">
+                    <label for="deductions">Descuentos (USD)</label>
+                    <input id="deductions" type="number" step="0.01" min="0" value="0" />
+                </div>
+                <div class="field">
+                    <label for="currency">Moneda (label)</label>
+                    <input id="currency" type="text" value="USD" />
+                </div>
+            </div>
+
+            <div class="actions">
+                <button type="submit">Calcular</button>
+                <button type="button" class="secondary" id="resetBtn">Limpiar</button>
+                <div style="flex:1"></div>
+            </div>
+        </form>
+
+        <div id="output" class="result" aria-live="polite">Ingrese los datos y pulse "Calcular".</div>
+        <div class="meta">Archivo JavaScript cargado: <code>Sript.js</code></div>
+        <hr style="margin-top:1rem;border:none;border-top:1px solid #eef2f6" />
+        <h2 style="font-size:1rem;margin:.75rem 0 0.25rem;color:#0f1724">Herramientas por función</h2>
+        <p class="meta">Usa estos botones para ejecutar y probar cada cálculo por separado. Instrucciones básicas: selecciona o rellena los campos arriba y pulsa el botón correspondiente.</p>
+
+        <div id="func-tools" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.5rem;margin-top:.5rem">
+            <button id="configDiaBtn" type="button" class="secondary">Configurar día (usar valores del formulario)</button>
+            <button id="validarHorasBtn" type="button">Validar horas</button>
+            <button id="horasExtrasBtn" type="button">Calcular horas extras</button>
+            <button id="pagoExtrasBtn" type="button">Calcular pago horas extras</button>
+            <button id="brutoBtn" type="button">Calcular bruto</button>
+            <button id="auxilioBtn" type="button" class="secondary">Auxilio transporte</button>
+            <button id="deduccionesBtn" type="button">Calcular deducciones</button>
+            <button id="netoBtn" type="button">Calcular neto</button>
+            <button id="fullBtn" type="button">Calcular salario completo</button>
+        </div>
+
+        <div id="funcOutput" class="result" style="margin-top:.75rem">Resultados por función aparecerán aquí.</div>
+    </main>
+
+    <!-- Carga el archivo JavaScript del proyecto. -->
+    <script src="Sript.js"></script>
+    <script>
+        // Interfaz entre la UI y el archivo externo `Sript.js`.
+        // Intentará usar `window.calcularSalario(data)` si existe.
+        const form = document.getElementById('salaryForm');
+        const output = document.getElementById('output');
+        const resetBtn = document.getElementById('resetBtn');
+
+        function formatMoney(value, currency) {
+            try {
+                return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value);
+            } catch(e) {
+                return currency + ' ' + value.toFixed(2);
+            }
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('name').value.trim(),
+                hours: parseFloat(document.getElementById('hours').value) || 0,
+                rate: parseFloat(document.getElementById('rate').value) || 0,
+                bonus: parseFloat(document.getElementById('bonus').value) || 0,
+                deductions: parseFloat(document.getElementById('deductions').value) || 0,
+                currency: (document.getElementById('currency').value || 'USD').toUpperCase()
+            };
+
+            let result;
+            // Si `Sript.js` define una función global `calcularSalario`, la usamos.
+            if (typeof window.calcularSalario === 'function') {
+                try {
+                    result = window.calcularSalario(data);
+                } catch(err) {
+                    output.textContent = 'Error al ejecutar la función externa: ' + err.message;
+                    return;
+                }
+            } else {
+                // Cálculo por defecto: horas * tarifa + bonificación - descuentos
+                const bruto = data.hours * data.rate + data.bonus;
+                const neto = bruto - data.deductions;
+                result = { bruto, neto };
+            }
+
+            const namePart = data.name ? data.name + ' — ' : '';
+            output.innerHTML = `
+                <strong>${namePart}Resultado:</strong>
+                <div>Bruto: ${formatMoney(result.bruto ?? 0, data.currency)}</div>
+                <div>Neto: ${formatMoney(result.neto ?? 0, data.currency)}</div>
+            `;
+        });
+
+        resetBtn.addEventListener('click', () => {
+            form.reset();
+            output.textContent = 'Formulario reiniciado.';
+        });
+
+        // --- Herramientas por función: botones que usan los campos del formulario ---
+        const funcOutput = document.getElementById('funcOutput');
+        const configDiaBtn = document.getElementById('configDiaBtn');
+        const validarHorasBtn = document.getElementById('validarHorasBtn');
+        const horasExtrasBtn = document.getElementById('horasExtrasBtn');
+        const pagoExtrasBtn = document.getElementById('pagoExtrasBtn');
+        const brutoBtn = document.getElementById('brutoBtn');
+        const auxilioBtn = document.getElementById('auxilioBtn');
+        const deduccionesBtn = document.getElementById('deduccionesBtn');
+        const netoBtn = document.getElementById('netoBtn');
+        const fullBtn = document.getElementById('fullBtn');
+
+        function leerDatosFormulario() {
+            return {
+                name: document.getElementById('name').value.trim(),
+                hours: parseFloat(document.getElementById('hours').value) || 0,
+                rate: parseFloat(document.getElementById('rate').value) || 0,
+                bonus: parseFloat(document.getElementById('bonus').value) || 0,
+                deductions: parseFloat(document.getElementById('deductions').value) || 0,
+                currency: (document.getElementById('currency').value || 'USD').toUpperCase()
+            };
+        }
+
+        configDiaBtn.addEventListener('click', () => {
+            const data = leerDatosFormulario();
+            // pedimos multiplicador por prompt (simple instruction)
+            const multInput = prompt('Multiplicador horas extras (ej. 1.5):', '1.5');
+            const multiplicador = parseFloat(multInput) || undefined;
+            try {
+                // utilizar alias `configurarDia` expuesto por Sript.js
+                configurarDia({ tarifaPorHora: data.rate, horasOrdinarias: data.hours, multiplicadorHorasExtras: multiplicador });
+                funcOutput.innerText = `Configuración aplicada: tarifa=${data.rate}, horasOrdinarias=${data.hours}, multiplicador=${multiplicador}`;
+            } catch(err) {
+                funcOutput.innerText = 'Error al configurar: ' + err.message;
+            }
+        });
+
+        validarHorasBtn.addEventListener('click', () => {
+            const data = leerDatosFormulario();
+            try {
+                const ok = validarHoras(data.hours);
+                funcOutput.innerText = ok ? 'Horas válidas (>= 24).' : 'Horas inválidas (debe ser >= 24).';
+            } catch(err) {
+                funcOutput.innerText = 'Error en validación: ' + err.message;
+            }
+        });
+
+        horasExtrasBtn.addEventListener('click', () => {
+            const data = leerDatosFormulario();
+            try {
+                const extras = calcularHorasExtras(data.hours);
+                funcOutput.innerText = `Horas extras: ${extras}`;
+            } catch(err) {
+                funcOutput.innerText = 'Error al calcular horas extras: ' + err.message;
+            }
+        });
+
+        pagoExtrasBtn.addEventListener('click', () => {
+            const data = leerDatosFormulario();
+            try {
+                const extras = calcularHorasExtras(data.hours);
+                const pago = calcularPagoHorasExtras(extras, data.rate);
+                funcOutput.innerText = `Pago por horas extras: ${formatMoney(pago, data.currency)}`;
+            } catch(err) {
+                funcOutput.innerText = 'Error al calcular pago horas extras: ' + err.message;
+            }
+        });
+
+        brutoBtn.addEventListener('click', () => {
+            const data = leerDatosFormulario();
+            try {
+                const info = calcularBruto(data.hours, data.rate, data.bonus);
+                funcOutput.innerHTML = `Bruto: ${formatMoney(info.bruto, data.currency)}\nPago ordinario: ${formatMoney(info.pagoOrdinario, data.currency)}\nPago horas extras: ${formatMoney(info.pagoExtras, data.currency)}\nHoras extras: ${info.horasExtras}`;
+            } catch(err) {
+                funcOutput.innerText = 'Error al calcular bruto: ' + err.message;
+            }
+        });
+
+        auxilioBtn.addEventListener('click', () => {
+            const data = leerDatosFormulario();
+            try {
+                const info = calcularBruto(data.hours, data.rate, data.bonus);
+                const aux = calcularAuxilioTransporte(info.bruto);
+                funcOutput.innerText = `Auxilio transporte: ${formatMoney(aux, data.currency)}`;
+            } catch(err) {
+                funcOutput.innerText = 'Error al calcular auxilio: ' + err.message;
+            }
+        });
+
+        deduccionesBtn.addEventListener('click', () => {
+            const data = leerDatosFormulario();
+            try {
+                const info = calcularBruto(data.hours, data.rate, data.bonus);
+                const ded = calcularDeducciones(info.bruto);
+                funcOutput.innerHTML = `Deducciones totales: ${formatMoney(ded.total, data.currency)}\n- Salud: ${formatMoney(ded.salud, data.currency)}\n- Pensión: ${formatMoney(ded.pension, data.currency)}`;
+            } catch(err) {
+                funcOutput.innerText = 'Error al calcular deducciones: ' + err.message;
+            }
+        });
+
+        netoBtn.addEventListener('click', () => {
+            const data = leerDatosFormulario();
+            try {
+                const info = calcularBruto(data.hours, data.rate, data.bonus);
+                const ded = calcularDeducciones(info.bruto);
+                const aux = calcularAuxilioTransporte(info.bruto);
+                const net = calcularNeto(info.bruto, ded.total, aux);
+                funcOutput.innerHTML = `Neto: ${formatMoney(net, data.currency)}\nBruto: ${formatMoney(info.bruto, data.currency)}\nDeducciones: ${formatMoney(ded.total, data.currency)}\nAuxilio: ${formatMoney(aux, data.currency)}`;
+            } catch(err) {
+                funcOutput.innerText = 'Error al calcular neto: ' + err.message;
+            }
+        });
+
+        fullBtn.addEventListener('click', () => {
+            const data = leerDatosFormulario();
+            try {
+                if (typeof calcularSalario !== 'function') throw new Error('Función calcularSalario no definida');
+                const result = calcularSalario(data);
+                const d = result.desglose || result.breakdown || {};
+                funcOutput.innerHTML = `Resultado completo:<br>Bruto: ${formatMoney(d.bruto || 0, data.currency)}<br>Neto: ${formatMoney(d.neto || 0, data.currency)}<br>Horas extras: ${d.horasExtras || 0}`;
+            } catch(err) {
+                funcOutput.innerText = 'Error al calcular salario completo: ' + err.message;
+            }
+        });
+    </script>
+</body>
+</html>
